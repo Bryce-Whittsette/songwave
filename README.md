@@ -4,13 +4,13 @@ Feel the music playing on your Mac through its Force Touch trackpad.
 
 Open SongWave, play music in Spotify, Apple Music, or your browser, and rest a finger on the trackpad. No song link or file needed.
 
-**[Download for Mac — Apple silicon](https://github.com/Bryce-Whittsette/songwave/releases/download/v1.0.0/SongWave-1.0.0-AppleSilicon.dmg)** · [What's new](docs/releases/1.0.0.md) · [Version history](CHANGELOG.md)
+**[Download for Mac — Apple silicon](https://github.com/Bryce-Whittsette/songwave/releases/download/v1.0.1/SongWave-1.0.1-AppleSilicon.dmg)** · [What's new](docs/releases/1.0.1.md) · [Version history](CHANGELOG.md)
 
 macOS 14.2 or later · Force Touch trackpad required · Tested on an M4 MacBook Air
 
 ## Install
 
-1. Download and open **SongWave-1.0.0-AppleSilicon.dmg**.
+1. Download and open **SongWave-1.0.1-AppleSilicon.dmg**.
 2. Drag **SongWave** into the **Applications** folder shown in the window. Open SongWave from Applications.
 3. Finish the short setup and allow **System Audio Recording** when prompted. Then play music normally.
 
@@ -18,12 +18,13 @@ This app hasn't been notarized by Apple. If macOS blocks it, see [the SongWave i
 
 **Already installed?** Choose **SongWave → Check for Updates…** and approve the update. SongWave checks about once an hour; you choose when to download and install. Your listening preferences stay saved. Version 0.5.3 and earlier need one manual DMG installation to get the updater. [Update help](docs/updates.md).
 
-## New in 1.0
+## New in 1.0.1
 
-- Smaller signed updates where possible, with hourly checks and approval before installation.
-- A calmer Beat cue, stable listening text and an Ultra glow in Signal Monitor.
-- Updated setup and a one-time orientation for existing listeners.
-- Better continuity during macOS Dictation, low-bass tracking and recovery fixes.
+- Backend hardening pass: no new features, several real bugs fixed under stress testing.
+- Stop/retry stays responsive during a Core Audio startup stall; Haptics off stays off through sleep/wake.
+- Cleaner recovery when switching audio output devices mid-playback.
+- Malformed AHAP/PCM input is rejected instead of running at full-strength defaults.
+- Expanded updater network-failure and disk-space test coverage.
 
 See [every public version](CHANGELOG.md) for changes and developer notes.
 

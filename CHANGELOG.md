@@ -2,6 +2,14 @@
 
 Every public release is listed here, newest first. Each version has a short explanation and expandable developer notes.
 
+## [1.0.1 — Steadier under load](docs/releases/1.0.1.md)
+
+November 28, 2026 · Mac build 25
+
+Backend hardening pass, no new features. Fixes a Core Audio startup stall that could delay Stop, a sleep/wake case that could silently restore haptics after being turned off, and stale-tap/mute issues during device-route changes. Malformed AHAP and PCM input is now rejected instead of falling back to full-strength defaults. Expanded updater network-failure, disk-space and interruption test coverage. Isolation and listening modes stay unchanged.
+
+[Download](https://github.com/Bryce-Whittsette/songwave/releases/tag/v1.0.1) · [Full notes and validation](docs/releases/1.0.1.md)
+
 ## [1.0.0 — Keep listening](docs/releases/1.0.0.md)
 
 November 27, 2026 · Mac build 24
