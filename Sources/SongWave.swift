@@ -105,7 +105,9 @@ struct Console: View {
                     output
                         .padding(.leading, 24)
                         .frame(width: 348)
-                        .overlay(alignment: .leading) { Divider() }
+                        .overlay(alignment: .leading) {
+                            Rectangle().fill(Color(nsColor: .separatorColor)).frame(width: 1)
+                        }
                 }
             }
             .frame(maxWidth: 1160)
