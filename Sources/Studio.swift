@@ -425,6 +425,13 @@ final class Studio: ObservableObject {
 
     @Published var link = ""
     @Published var source: PlaybackSource? = .macAudio
+    @Published var powerMode = PowerMode(rawValue: UserDefaults.standard.string(forKey: "powerMode") ?? "") ?? .regular {
+        didSet {
+            guard powerMode != oldValue else { return }
+            UserDefaults.standard.set(powerMode.rawValue, forKey: "powerMode")
+            engine.setPowerMode(powerMode)
+        }
+    }
     @Published var mode: OutputMode = OutputMode(rawValue: UserDefaults.standard.string(forKey: "outputMode") ?? "") ?? .assist {
         didSet {
             guard mode != oldValue else { return }
@@ -485,6 +492,9 @@ final class Studio: ObservableObject {
             }
         }
         tuning = tunings[mode] ?? mode.defaults
+        engine.setPowerMode(powerMode)
+        display.onVisibilityChange = { [weak self] visible in self?.engine.setVisualVisible(visible) }
+        engine.setVisualVisible(display.isVisible)
         updateEffects()
         // Startup belongs to the Studio lifetime, including a menu-bar launch
         // whose restored main window never appears.

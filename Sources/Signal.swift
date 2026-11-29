@@ -77,6 +77,8 @@ final class Spectrum {
     private var imaginary: [Float]
     private var magnitudes: [Float]
     private var previousMagnitudes: [Float]
+    private let bandFrequencies: [Double]
+    private let bandBins: [(lower: Int, upper: Int)]
     private var cursor = 0
     private var filled = 0
     private var power: Double = 0
@@ -105,6 +107,14 @@ final class Spectrum {
             throw GlassError("The audio source has an invalid sample rate.")
         }
         self.sampleRate = sampleRate
+        let binWidth = sampleRate / 2048
+        let frequencies = (0...44).map { 25 * pow(4000 / 25.0, Double($0) / 44) }
+        bandFrequencies = frequencies
+        bandBins = (0..<44).map { index in
+            let lower = max(1, Int(frequencies[index] / binWidth))
+            let upper = max(lower, min(2048 / 2 - 2, Int(frequencies[index + 1] / binWidth)))
+            return (lower, upper)
+        }
         bassEnvelope = BassEnvelope(rate: sampleRate)
         mixStep = 1 / (sampleRate * 0.14)
         guard let setup = vDSP_create_fftsetup(11, FFTRadix(kFFTRadix2)) else {
@@ -152,14 +162,14 @@ final class Spectrum {
         power += (Double(clean * clean) - power) * 0.003
     }
 
-    func frame(tuning: Tuning, mode: OutputMode) -> SignalFrame {
+    func frame(tuning: Tuning, mode: OutputMode, includeBands: Bool = true) -> SignalFrame {
         let profile = tuning.profile
         let both = tuning.hapticFocus == .both
         // Both shares one FFT; retain the vocal window without another analyzer.
         let analysisSize = mode == .assist && sampleRate <= 32000 && !both ? 1024 : size
         if analysisSize != lastAnalysisSize {
             lastAnalysisSize = analysisSize
-            previousMagnitudes = Array(repeating: 0, count: size / 2)
+            for index in previousMagnitudes.indices { previousMagnitudes[index] = 0 }
             rhythm = RhythmDetector()
             vocalFocus = VocalFocus()
         }
@@ -175,7 +185,7 @@ final class Spectrum {
             vocalFocus = VocalFocus()
             bassEnvelope.resetEvidence()
             beatTail = 0
-            previousMagnitudes = Array(repeating: 0, count: size / 2)
+            for index in previousMagnitudes.indices { previousMagnitudes[index] = 0 }
             if filled >= analysisSize {
                 _ = rhythm.detect(bass: 0, treble: 0, percussive: false, at: totalSamples / sampleRate)
             }
@@ -190,6 +200,9 @@ final class Spectrum {
         let firstBin = max(2, Int(45 / binWidth))
         let lastBin = min(size / 2 - 2, Int(4000 / binWidth))
         guard firstBin < lastBin else { return .empty }
+        // Swap only after the entire frame has read the previous spectrum.
+        // Assigning here would copy 1,024 floats on every active frame.
+        defer { swap(&previousMagnitudes, &magnitudes) }
 
         for index in 0..<size {
             if index < analysisSize {
@@ -210,13 +223,12 @@ final class Spectrum {
             magnitudes[index] = hypot(real[index], imaginary[index])
         }
 
-        let bands = (0..<44).map { index -> Double in
-            let lower = max(1, Int(25 * pow(4000 / 25.0, Double(index) / 44) / binWidth))
+        let bands = includeBands ? bandBins.map { lower, cachedUpper -> Double in
             guard lower <= lastBin else { return 0 }
-            let upper = max(lower, min(lastBin, Int(25 * pow(4000 / 25.0, Double(index + 1) / 44) / binWidth)))
+            let upper = min(lastBin, cachedUpper)
             let peak = magnitudes[lower...upper].max() ?? 0
             return min(1, log1p(Double(peak)) / 4.8)
-        }
+        } : SignalFrame.empty.bands
         // Lighting needs note attacks, independently of the sustained haptic level.
         let bassEnd = min(lastBin, max(1, Int(160 / binWidth)))
         let bassStart = min(bassEnd, max(1, Int(38 / binWidth)))
@@ -294,7 +306,6 @@ final class Spectrum {
                                  midFlux: sqrt(midFluxPower) / Double(analysisSize),
                                  trebleFlux: sqrt(fluxPower) / Double(analysisSize), at: totalSamples / sampleRate)
         if beat > 0 { tactilePitch = rhythm.frequency }
-        previousMagnitudes = magnitudes
         var sustain = 0.0
         if mode == .assist {
             previousTones.removeAll(keepingCapacity: true)
@@ -322,12 +333,12 @@ final class Spectrum {
         if tuning.vocalQuality == .light || both {
             let vocal = vocalFocus.frame(magnitudes: magnitudes, binWidth: binWidth,
                                          analysisSize: analysisSize, at: totalSamples / sampleRate, tuning: tuning)
-            let vocalBands = (0..<44).map { index -> Double in
-                let lower = 25 * pow(4000 / 25.0, Double(index) / 44)
-                let upper = 25 * pow(4000 / 25.0, Double(index + 1) / 44)
+            let vocalBands = includeBands ? (0..<44).map { index -> Double in
+                let lower = bandFrequencies[index]
+                let upper = bandFrequencies[index + 1]
                 let peak = vocal.tones.filter { $0.hertz >= lower && $0.hertz < upper }.map(\.weight).max() ?? 0
                 return min(1, log1p(peak * Double(analysisSize)) / 4.8)
-            }
+            } : SignalFrame.empty.bands
             return SignalFrame(tones: vocal.tones, level: vocal.level, bands: both ? bands : vocalBands,
                                inputRMS: rms, hasAudio: true, beatStrength: beat, beatFrequency: tactilePitch, bassLevel: sustain)
         }
@@ -468,6 +479,27 @@ enum OutputMode: String, CaseIterable, Identifiable {
         case .trackpad: return Tuning(profile: .balanced, gain: 0.60, tone: 0, impact: 0.35, partials: 6, smoothing: 28)
         case .assist: return Tuning(profile: .balanced, gain: 0.40, tone: -0.12, impact: 0.65, partials: 4, smoothing: 18)
         }
+    }
+}
+
+enum PowerMode: String, CaseIterable, Identifiable {
+    case regular = "Regular"
+    case performance = "Performance"
+
+    var id: Self { self }
+    func renderMilliseconds(for analysis: OutputMode) -> Int {
+        switch (self, analysis) {
+        case (.regular, .assist): return 8
+        case (.regular, .trackpad): return 16
+        case (.performance, .assist): return 16
+        case (.performance, .trackpad): return 16
+        }
+    }
+    var traceInterval: Double { self == .performance ? 1.0 / 30 : 1.0 / 60 }
+    var description: String {
+        self == .performance ?
+            "Uses fewer audio analysis and display updates to reduce CPU use. Beats and vocal texture may feel slightly less precise." :
+            "Uses the original timing and smooth 60 fps signal trace."
     }
 }
 

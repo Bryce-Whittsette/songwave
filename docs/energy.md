@@ -26,6 +26,8 @@ On November 28, installed **1.0.0 build 24** was sampled during two bounded 65-s
 
 These ranges include source startup/churn and settling, not an isolated Ultra phase or a steady-state average. CPU percentage uses the process/core convention and is not a percentage of the whole machine; RSS is not physical footprint. The UI automation provider failed during foreground-switch attempts, so these are not verified app-switch benchmarks. No matched non-Ultra baseline, battery drain, Energy Impact or continuous thermal trace was collected. They establish neither a saving nor a leak/endurance verdict; the controlled comparisons below remain open. [Live-test scope](audits/overlap-focus-1.0.md).
 
+A later [native focus run](audits/native-focus-1.0.md) verified 40 real foreground changes during Ultra with two CPU workers. It is a separate continuity check, not a controlled CPU/battery comparison; it does not change the interpretation of the ranges above.
+
 ## Compare builds
 
 Use the same Mac, OS, output route, volume, power state, song and selected focus. Record the exact build number and whether Light or Isolated is selected. Do not compare a silent source against music playback.

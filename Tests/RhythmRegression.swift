@@ -56,6 +56,7 @@ struct RhythmRegression {
         precondition(belowFloor.isEmpty, "Sub-floor input should remain silent.")
         try timing()
         captureGaps()
+        hiddenDisplayKeepsHaptics()
 
         var pulse = KeyboardPulse()
         precondition(pulse.level(beatStrength: 0.9, at: 1) > 0.90)
@@ -87,6 +88,39 @@ struct RhythmRegression {
             }
         }
         return events
+    }
+    static func hiddenDisplayKeepsHaptics() {
+        for mode in OutputMode.allCases {
+            for focus in [HapticFocus.beat, .both] {
+                let visible = try! Spectrum(sampleRate: 24000)
+                let hidden = try! Spectrum(sampleRate: 24000)
+                var tuning = mode.defaults
+                tuning.hapticFocus = focus
+                visible.configure(tuning.eq)
+                hidden.configure(tuning.eq)
+                for block in 0..<400 {
+                    for offset in 0..<192 {
+                        let time = Double(block * 192 + offset) / 24000
+                        let attack = time.truncatingRemainder(dividingBy: 0.47)
+                        let sample = Float(0.07 * sin(2 * .pi * 220 * time) +
+                            (attack < 0.14 ? 0.12 * exp(-attack * 35) * sin(2 * .pi * 80 * attack) : 0))
+                        visible.append(sample)
+                        hidden.append(sample)
+                    }
+                    let shown = visible.frame(tuning: tuning, mode: mode)
+                    let resumed = block >= 250
+                    let suppressed = hidden.frame(tuning: tuning, mode: mode, includeBands: resumed)
+                    precondition(shown.level == suppressed.level && shown.beatStrength == suppressed.beatStrength &&
+                        shown.beatFrequency == suppressed.beatFrequency && shown.inputRMS == suppressed.inputRMS &&
+                        shown.tones.count == suppressed.tones.count &&
+                        zip(shown.tones, suppressed.tones).allSatisfy { $0.0.hertz == $0.1.hertz && $0.0.weight == $0.1.weight },
+                        "Visual suspension changed haptic analysis")
+                    precondition(resumed ? shown.bands == suppressed.bands : suppressed.bands.allSatisfy { $0 == 0 },
+                        "Display bands failed to resume or suspend")
+                }
+            }
+        }
+        print("Hidden display omits band work while beat, voice, level and resumed bands match visible analysis.")
     }
     static func quietDetails(includeVoice: Bool = true) throws {
         let rate = 24000.0

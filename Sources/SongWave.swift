@@ -98,7 +98,7 @@ struct Console: View {
                         track
                         Monitor(display: studio.display, waiting: studio.waiting,
                                 status: studio.active && (studio.source == .macAudio || studio.tuning.usesVocalIsolation(for: studio.mode)) ? studio.detection : nil,
-                                ultra: studio.partyEnd > 0)
+                                ultra: studio.partyEnd > 0, powerMode: studio.powerMode)
                         .overlay {
                             if studio.partyEnd > 0 {
                                 RoundedRectangle(cornerRadius: 18)
@@ -429,6 +429,11 @@ struct Console: View {
                 }
             }
             ModeSwitch(mode: $studio.mode)
+            Picker("Processing", selection: $studio.powerMode) {
+                ForEach(PowerMode.allCases) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .help(studio.powerMode.description)
             Picker("Feel", selection: Binding(get: { studio.hapticFocus }, set: { studio.hapticFocus = $0 })) {
                 ForEach(HapticFocus.allCases) { Text($0.rawValue).tag($0) }
             }
@@ -793,6 +798,7 @@ private struct Monitor: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var ultra = false
+    var powerMode: PowerMode = .regular
     var body: some View {
         let signal = display.frame
         VStack(alignment: .leading, spacing: 8) {
@@ -805,7 +811,7 @@ private struct Monitor: View {
             BeatLevelIndicator(display: display, layout: .listening, ultra: ultra)
             Divider()
             ZStack {
-                TimelineView(.animation(minimumInterval: reduceMotion ? 0.10 : 1.0 / 60,
+                TimelineView(.animation(minimumInterval: reduceMotion ? 0.10 : powerMode.traceInterval,
                                         paused: !display.isVisible || (!signal.hasAudio && !display.settling))) { _ in
                     Trace(values: display.bands(at: ProcessInfo.processInfo.systemUptime))
                 }

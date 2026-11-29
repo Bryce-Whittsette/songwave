@@ -240,6 +240,31 @@ import Foundation
         }
         print("Route changes between startup acceptance and speaker muting reconnect without failing the session or muting a stale tap.")
     }
+    static func processingModes() throws {
+        require(PowerMode.regular.renderMilliseconds(for: .assist) == 8)
+        require(PowerMode.regular.renderMilliseconds(for: .trackpad) == 16)
+        require(PowerMode.performance.renderMilliseconds(for: .assist) == 16)
+        require(PowerMode.performance.renderMilliseconds(for: .trackpad) == 16)
+        for (output, focus) in [(OutputMode.assist, HapticFocus.beat), (.trackpad, .voice)] {
+            LifecycleHardware.clear()
+            LifecycleHardware.set([111: LifecycleClient(bundle: "com.spotify.client")])
+            let engine = Playback()
+            let link = try MusicLink("spotify:track:0000000000000000000000")
+            var tuning = output.defaults
+            tuning.hapticFocus = focus
+            engine.start(.player(link), tuning: tuning, mode: output, playerPath: "/Mock/Player.app", startAt: 0) { _ in }
+            wait("Regular mode did not play") { LifecycleHardware.writes.count > 6 }
+            engine.setPowerMode(.performance)
+            let before = LifecycleHardware.writes.count
+            wait("Performance switch interrupted haptics") { LifecycleHardware.writes.count > before + 6 }
+            engine.setPowerMode(.regular)
+            let restored = LifecycleHardware.writes.count
+            wait("Regular switch did not resume original cadence") { LifecycleHardware.writes.count > restored + 6 }
+            engine.stop()
+            wait("Processing switch retained capture or motor") { LifecycleHardware.liveTaps == 0 && LifecycleHardware.liveMotors == 0 }
+        }
+        print("Regular/Performance switches keep Beat and Voice output and release capture and motor on Stop.")
+    }
     static func main() throws {
         setbuf(stdout, nil)
         try malformedFiles()
@@ -251,6 +276,7 @@ import Foundation
         try blockedCaptureCancellation()
         gain()
         try setupCheck()
+        try processingModes()
         var cases = 0
         for provider in Provider.allCases {
             for mode in OutputMode.allCases {
