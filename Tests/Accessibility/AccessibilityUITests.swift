@@ -323,6 +323,37 @@ final class AccessibilityUITests: XCTestCase {
         XCTAssertTrue(retry.waitForExistence(timeout: 4))
         XCTAssertTrue(retry.isHittable, "Entering recovery must reveal the first connection status, not keep the previous scroll offset.")
     }
+    @MainActor private func capture(_ app: XCUIApplication, name: String) {
+        let attachment = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+    @MainActor func testPlayerPresentationAndPrecisionEntry() throws {
+        for scheme in ["light", "dark"] {
+            let app = launch("player", scheme: scheme, compact: true)
+            capture(app, name: "player-idle-" + scheme)
+            let intensity = app.buttons["Intensity"]
+            intensity.click()
+            let entry = app.textFields["Intensity value"]
+            XCTAssertTrue(entry.waitForExistence(timeout: 4))
+            entry.click()
+            entry.typeKey("a", modifierFlags: .command)
+            entry.typeText("55")
+            app.buttons["Done"].click()
+            XCTAssertEqual(intensity.value as? String, "55%")
+            app.typeKey("u", modifierFlags: [.command, .shift])
+            let stopUltra = app.buttons["Stop Ultra"]
+            XCTAssertTrue(stopUltra.waitForExistence(timeout: 4))
+            XCTAssertTrue(stopUltra.isHittable)
+            XCTAssertTrue(app.windows.firstMatch.frame.contains(stopUltra.frame))
+            XCTAssertTrue(app.windows.firstMatch.frame.contains(intensity.frame))
+            capture(app, name: "player-ultra-" + scheme)
+            stopUltra.click()
+            XCTAssertFalse(stopUltra.exists)
+            app.terminate()
+        }
+    }
     @MainActor func testMainVisualFeedbackWorksWithHapticsOff() throws {
         for motion in [false, true] {
             for scheme in ["light", "dark"] {
@@ -347,6 +378,7 @@ final class AccessibilityUITests: XCTestCase {
                 XCTAssertFalse(activity.frame.intersects(stop.frame))
                 XCTAssertFalse(activity.frame.intersects(app.buttons["Intensity"].frame))
                 XCTAssertFalse(app.buttons["setup.test"].exists, "This feedback belongs to listening, outside setup.")
+                capture(app, name: "player-listening-" + scheme + (motion ? "-reduced-motion" : ""))
                 app.typeKey("s", modifierFlags: [.command, .shift])
                 XCTAssertEqual(level(), 0)
                 stop.click()

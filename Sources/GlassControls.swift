@@ -1,14 +1,12 @@
 import AppKit
 import SwiftUI
 
+// Opaque, semantic AppKit colors keep controls legible in both appearances,
+// including when Increase Contrast or Reduce Transparency is enabled.
 extension View {
-    @ViewBuilder func glassSurface<S: InsettableShape>(_ shape: S, interactive: Bool = false) -> some View {
-        if #available(macOS 26.0, *) {
-            self.glassEffect(.regular.interactive(interactive), in: shape)
-        } else {
-            self.background(.regularMaterial, in: shape)
-                .overlay { shape.strokeBorder(.primary.opacity(0.12), lineWidth: 0.6) }
-        }
+    func controlSurface<S: InsettableShape>(_ shape: S) -> some View {
+        background(Color(nsColor: .controlBackgroundColor), in: shape)
+            .overlay { shape.strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1) }
     }
 }
 
@@ -16,7 +14,7 @@ struct ModeSwitch: View {
     @Binding var mode: OutputMode
     @GestureState private var dragX: CGFloat?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private var slide: Animation? { reduceMotion ? nil : .spring(duration: 0.32, bounce: 0.08) }
+    private var slide: Animation? { reduceMotion ? nil : .easeOut(duration: 0.16) }
 
     var body: some View {
         GeometryReader { proxy in
@@ -24,8 +22,9 @@ struct ModeSwitch: View {
             let resting = mode == .trackpad ? 0 : half
             let position = dragX.map { min(half, max(0, $0 - half / 2)) } ?? resting
             ZStack(alignment: .leading) {
-                Capsule().fill(.primary.opacity(0.045))
-                Capsule().fill(.primary.opacity(0.09)).glassSurface(Capsule(), interactive: true)
+                RoundedRectangle(cornerRadius: 6).fill(Color(nsColor: .windowBackgroundColor))
+                RoundedRectangle(cornerRadius: 5).fill(Color(nsColor: .controlBackgroundColor))
+                    .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1) }
                     .frame(width: half).offset(x: position)
                     .animation(dragX == nil ? slide : nil, value: position)
                 HStack(spacing: 0) {
@@ -46,7 +45,7 @@ struct ModeSwitch: View {
         }
         .frame(height: 32)
         .padding(2)
-        .background(.primary.opacity(0.04), in: Capsule())
+        .controlSurface(RoundedRectangle(cornerRadius: 8))
     }
 }
 
@@ -123,13 +122,12 @@ struct PrecisionWheel: View {
             Spacer(minLength: 4)
             Button(action: openEditor) {
                 HStack(spacing: 7) {
-                    Image(systemName: "dial.low").font(.system(size: 13)).foregroundStyle(.secondary)
                     Text(label).monospacedDigit().font(.system(size: 14, weight: .medium))
                     Image(systemName: "chevron.up.chevron.down").font(.system(size: 10, weight: .medium))
                         .foregroundStyle(.secondary)
                 }
                 .padding(.horizontal, 12).frame(minWidth: 112, minHeight: 34)
-                .glassSurface(Capsule(), interactive: true)
+                .controlSurface(RoundedRectangle(cornerRadius: 6))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

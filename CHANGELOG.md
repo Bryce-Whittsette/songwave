@@ -2,6 +2,14 @@
 
 Every public release is listed here, newest first. Each version has a short explanation and expandable developer notes.
 
+## [1.0.2 · Release candidate](docs/releases/1.0.2.md)
+
+Mac build 26 · awaiting signed publication
+
+Opaque controls, simpler sections, consistent spacing, a clearer signal trace and a monochrome Ultra countdown. Native light/dark screenshots and compact-window precision-entry/Ultra checks accompany the existing test suite.
+
+[Release notes](docs/releases/1.0.2.md). The current public download remains 1.0.1 until signing and publication complete.
+
 ## [1.0.1 — Steadier under load](docs/releases/1.0.1.md)
 
 November 28, 2026 · Mac build 25

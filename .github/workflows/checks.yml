@@ -54,6 +54,13 @@ jobs:
         run: |
           bash build.sh "$RUNNER_TEMP/SongWave.app"
           codesign --verify --deep --strict "$RUNNER_TEMP/SongWave.app"
+      - name: Package release candidate
+        run: bash Tools/package.sh "$RUNNER_TEMP/SongWave.app" "$RUNNER_TEMP/songwave-release"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: macos-release-candidate
+          path: ${{ runner.temp }}/songwave-release
+          retention-days: 14
   disk-space:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.disk_space }}
     runs-on: macos-26

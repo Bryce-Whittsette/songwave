@@ -18,6 +18,10 @@ This app hasn't been notarized by Apple. If macOS blocks it, see [the SongWave i
 
 **Already installed?** Choose **SongWave → Check for Updates…** and approve the update. SongWave checks about once an hour; you choose when to download and install. Your listening preferences stay saved. Version 0.5.3 and earlier need one manual DMG installation to get the updater. [Update help](docs/updates.md).
 
+## Upcoming 1.0.2
+
+A visual cleanup with opaque controls, fewer cards, consistent spacing and a simpler signal/Ultra display is being prepared. [Release candidate notes](docs/releases/1.0.2.md). The download above remains the current signed public release until 1.0.2 is published.
+
 ## New in 1.0.1
 
 - Backend hardening pass: no new features, several real bugs fixed under stress testing.
