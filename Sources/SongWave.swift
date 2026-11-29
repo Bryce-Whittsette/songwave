@@ -93,39 +93,45 @@ struct Console: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 source
-                HStack(alignment: .top, spacing: 24) {
+                HStack(alignment: .top, spacing: 20) {
                     VStack(spacing: 16) {
                         track
                         Monitor(display: studio.display, waiting: studio.waiting,
-                                status: studio.active && (studio.source == .macAudio || studio.tuning.usesVocalIsolation(for: studio.mode)) ? studio.detection : nil)
+                                status: studio.active && (studio.source == .macAudio || studio.tuning.usesVocalIsolation(for: studio.mode)) ? studio.detection : nil,
+                                ultra: studio.partyEnd > 0)
+                        .overlay {
+                            if studio.partyEnd > 0 {
+                                RoundedRectangle(cornerRadius: 18)
+                                    .strokeBorder(AngularGradient(colors: [.pink, .purple, .blue, .cyan, .pink], center: .center), lineWidth: 2)
+                                    .shadow(color: Color.primary.opacity(0.25), radius: 12)
+                                    .allowsHitTesting(false)
+                            }
+                        }
                         transport
                         notice
                     }
                     .frame(maxWidth: .infinity)
-                    output
-                        .padding(.leading, 24)
-                        .frame(width: 348)
-                        .overlay(alignment: .leading) {
-                            Rectangle().fill(Color(nsColor: .separatorColor)).frame(width: 1)
-                        }
+                    VStack(spacing: 16) {
+                        output
+                    }
+                    .frame(width: 348)
                 }
             }
             .frame(maxWidth: 1160)
-            .padding(.horizontal, 24)
-            .padding(.top, 16)
+            .padding(.horizontal, 26)
+            .padding(.top, 18)
             .padding(.bottom, 24)
             .frame(maxWidth: .infinity)
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             heading
                 .frame(maxWidth: 1160)
-                .padding(.horizontal, 24).padding(.vertical, 16)
+                .padding(.horizontal, 26).padding(.vertical, 18)
                 .frame(maxWidth: .infinity)
-                .background(Color(nsColor: .windowBackgroundColor))
-                .overlay(alignment: .bottom) { Divider() }
+                .background(.bar)
         }
         .font(.system(size: 14))
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(Color(nsColor: .underPageBackgroundColor))
         .tint(colorScheme == .dark ? Color.white : Color.black)
         .background {
             PlayerWindowVisibility { visible in
@@ -174,7 +180,7 @@ struct Console: View {
                 studio.startParty(lights: burstLights)
             }
         }) {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 14) {
                 Text("Insane Ultra").font(.title.bold()).accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("ultra.heading")
                 UltraNotice()
@@ -221,14 +227,14 @@ struct Console: View {
     }
 
     private var heading: some View {
-        HStack(alignment: .center, spacing: 12) {
+        HStack(alignment: .center, spacing: 11) {
             if let mark = Self.brandMark {
                 Image(nsImage: mark).resizable().interpolation(.high)
                     .aspectRatio(contentMode: .fit)
                     .frame(width: 42, height: 42)
                     .accessibilityHidden(true)
             }
-            Text("SongWave").font(.system(size: 24, weight: .semibold))
+            Text("SongWave").font(.system(size: 28, weight: .semibold)).tracking(-0.65)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
             Label(studio.device ?? "Trackpad unavailable", systemImage: "trackpad")
@@ -241,6 +247,8 @@ struct Console: View {
             } label: {
                 Label("Share", systemImage: "square.and.arrow.up")
                     .font(.system(size: 14, weight: .medium))
+                    .padding(.horizontal, 10).padding(.vertical, 7)
+                    .glassSurface(Capsule(), interactive: true)
             }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
                 .labelStyle(.titleAndIcon)
                 .accessibilityLabel("Share SongWave")
@@ -248,7 +256,7 @@ struct Console: View {
                 Label("Settings", systemImage: "gearshape")
                     .font(.system(size: 14, weight: .medium))
             }
-            .buttonStyle(.bordered).controlSize(.regular)
+            .glassControlButton()
             .labelStyle(.titleAndIcon)
             .help("Open SongWave settings (Command-comma)")
             .accessibilityLabel("Settings")
@@ -262,7 +270,7 @@ struct Console: View {
                     Label(studio.active && studio.source == .macAudio ? "Stop listening" : "Listen to Mac audio",
                           systemImage: studio.active && studio.source == .macAudio ? "stop.fill" : "speaker.wave.2")
                 }
-                .buttonStyle(.borderedProminent).controlSize(.large)
+                .primaryGlassAction()
                 .help("Automatically follow music from Spotify, Music, browsers, and other apps on this Mac.")
                 Spacer()
                 Text(studio.healthSnapshot.pause.rawValue).font(.callout).foregroundStyle(.secondary)
@@ -297,9 +305,9 @@ struct Console: View {
                 }
                 .padding(.horizontal, 10).padding(.vertical, 8)
                 .frame(minHeight: 35)
-                .controlSurface(RoundedRectangle(cornerRadius: 6))
+                .glassSurface(RoundedRectangle(cornerRadius: 11), interactive: true)
                 Button("Open & Route", action: studio.playLink)
-                    .buttonStyle(.borderedProminent).controlSize(.large)
+                    .primaryGlassAction()
                     .keyboardShortcut(.return, modifiers: [.command])
                     .disabled(studio.link.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
@@ -341,7 +349,8 @@ struct Console: View {
                 .help("Open source link")
             }
         }
-        .padding(.vertical, 8)
+        .padding(12)
+        .panel()
     }
 
     private var cover: some View {
@@ -373,16 +382,16 @@ struct Console: View {
             if studio.partyEnd > 0 {
                 TimelineView(.animation(minimumInterval: 1, paused: !playerVisible)) { _ in
                     let seconds = max(0, Int(ceil(studio.partyEnd - ProcessInfo.processInfo.systemUptime)))
-                    Text("Ultra · \(seconds)s remaining")
-                        .font(.callout.monospacedDigit())
+                    Label("\(seconds)s", systemImage: "sparkles")
+                        .font(.caption.monospacedDigit()).foregroundStyle(.purple)
                         .accessibilityLabel("Insane Ultra, \(seconds) seconds remaining")
                 }
             }
             if studio.localBypass { Text("Speakers only").font(.system(size: 13)).foregroundStyle(.secondary) }
             if let duration = studio.duration, duration > 0 {
                 Text(timestamp(studio.elapsed)).monospacedDigit().font(.callout)
-                Meter(value: min(1, studio.elapsed / duration), label: "Playback progress")
-                    .frame(height: 4)
+                Meter(value: min(1, studio.elapsed / duration), label: "Playback progress", party: studio.partyEnd > 0)
+                    .frame(height: studio.partyEnd > 0 ? 6 : 4)
                 Text(timestamp(duration)).monospacedDigit().font(.callout).foregroundStyle(.secondary)
             } else {
                 Text(studio.active && (studio.source == .macAudio || studio.tuning.usesVocalIsolation(for: studio.mode)) ? studio.detection : studio.waiting ? "Waiting for audio" : studio.active ? "Routing audio" : "Ready")
@@ -391,18 +400,18 @@ struct Console: View {
                 if studio.partyEnd > 0 {
                     TimelineView(.animation(minimumInterval: reduceMotion ? 0.25 : 0.05, paused: !playerVisible)) { _ in
                         Meter(value: max(0, min(1, 1 - (studio.partyEnd - ProcessInfo.processInfo.systemUptime) / PartyBurst.length)),
-                              label: "Ultra burst progress").frame(height: 5)
+                              label: "Ultra burst progress", party: true).frame(height: 5)
                     }
                 } else { Spacer() }
             }
         }
         }
-        .padding(.top, 12)
-        .overlay(alignment: .top) { Divider() }
+        .padding(16)
+        .panel()
     }
 
     private var output: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("Output").font(.system(size: 16, weight: .semibold)).accessibilityAddTraits(.isHeader)
                 Spacer()
@@ -430,23 +439,23 @@ struct Console: View {
                 Text("Custom pattern · " + name).font(.system(size: 13, weight: .medium)).lineLimit(1)
                 Text(studio.patternNote ?? "").font(.system(size: 13)).foregroundStyle(.secondary)
             } else {
+                Text("Automatic haptics").font(.system(size: 13, weight: .medium))
                 Text(studio.hapticFocus.description)
                     .font(.system(size: 13)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Divider().padding(.vertical, 4)
             PrecisionWheel(title: "Intensity", value: $studio.tuning.gain, range: 0...1, step: 0.01,
                         label: "\(Int((studio.tuning.gain * 100).rounded()))%")
-            Text("Click the value to enter a number or use a slider. Swipe to adjust.")
+            Text("Point at a value and swipe with two fingers. Click for a slider.")
                 .font(.system(size: 13)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            Divider().padding(.vertical, 4)
             Button("Tools…") { showTools = true }
                 .accessibilityIdentifier("tools.open")
                 .help("EQ, Fine Tune, genre, keyboard light, local patterns and Insane Ultra")
             Text("EQ, tuning and optional effects").font(.caption).foregroundStyle(.secondary)
             if studio.partyEnd > 0 { Button("Stop Ultra", action: studio.cancelParty) }
         }
-        .padding(.vertical, 8)
+        .padding(18)
+        .panel()
     }
 
     private var toolsSheet: some View {
@@ -585,16 +594,18 @@ struct Console: View {
             }
             .controlSize(.small)
         }
+        .padding(18)
+        .panel()
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.28), value: studio.tuning.eq.enabled)
     }
 
     private var tuningSheet: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 14) {
             Text("Fine Tune").font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("tuning.heading")
             Text(studio.mode.rawValue).foregroundStyle(.secondary)
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 14) {
                     if studio.hapticFocus.includesBeat { beatTuning }
                     if studio.hapticFocus.includesVoice {
                         if studio.hapticFocus.includesBeat { Divider() }
@@ -618,14 +629,14 @@ struct Console: View {
                 Button("Done") { showTuning = false }.keyboardShortcut(.defaultAction)
             }
         }
-        .padding(24).frame(width: 380)
+        .padding(23).frame(width: 380)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Fine Tune")
         .accessibilityIdentifier("tuning.content")
     }
 
     private var beatTuning: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 14) {
             Text("Beat").font(.headline).accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("tuning.beat.heading")
             PrecisionWheel(title: "Bass sustain", value: $studio.tuning.bassSustain, range: 0...1, step: 0.01,
@@ -646,7 +657,7 @@ struct Console: View {
     }
 
     private var voiceTuning: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 14) {
             Text("Voice").font(.headline).accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("tuning.voice.heading")
             PrecisionWheel(title: "Tone balance", value: $studio.tuning.tone, range: -1...1, step: 0.01,
@@ -664,7 +675,7 @@ struct Console: View {
     }
 
     private var timingTuning: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 14) {
             Text("Timing").font(.headline).accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("tuning.timing.heading")
             Toggle("Match audio output timing", isOn: $studio.tuning.automaticTiming)
@@ -706,7 +717,7 @@ struct Console: View {
                 Button("Done") { showEQDetails = false }.keyboardShortcut(.defaultAction)
             }
         }
-        .padding(24).frame(width: 390)
+        .padding(23).frame(width: 390)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("EQ Band Settings")
         .accessibilityIdentifier("eq.bands.content")
@@ -753,9 +764,25 @@ private let surface = Color(nsColor: .controlBackgroundColor)
 
 private extension View {
     func panel() -> some View {
-        background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1) }
+        background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(Color(nsColor: .separatorColor).opacity(0.6), lineWidth: 0.5) }
+    }
+
+    @ViewBuilder func primaryGlassAction() -> some View {
+        if #available(macOS 26.0, *) {
+            self.buttonStyle(.glassProminent).controlSize(.large)
+        } else {
+            self.buttonStyle(.borderedProminent).controlSize(.large)
+        }
+    }
+
+    @ViewBuilder func glassControlButton() -> some View {
+        if #available(macOS 26.0, *) {
+            self.buttonStyle(.glass).controlSize(.large)
+        } else {
+            self.buttonStyle(.bordered).controlSize(.large)
+        }
     }
 }
 
@@ -765,6 +792,7 @@ private struct Monitor: View {
     let status: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    var ultra = false
     var body: some View {
         let signal = display.frame
         VStack(alignment: .leading, spacing: 8) {
@@ -774,7 +802,7 @@ private struct Monitor: View {
                 Text(signal.hasAudio ? "Signal" : waiting ? "Waiting" : "Idle")
                     .font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
             }
-            BeatLevelIndicator(display: display, layout: .listening)
+            BeatLevelIndicator(display: display, layout: .listening, ultra: ultra)
             Divider()
             ZStack {
                 TimelineView(.animation(minimumInterval: reduceMotion ? 0.10 : 1.0 / 60,
@@ -799,7 +827,7 @@ private struct Monitor: View {
             }
             .font(.system(size: 13)).foregroundStyle(.secondary)
         }
-        .padding(16)
+        .padding(18)
         .panel()
     }
 }
@@ -826,12 +854,16 @@ private struct Trace: View {
                 return path
             }
             let crest = contour(points)
-            var fill = crest
-            fill.addLine(to: CGPoint(x: size.width, y: mid))
-            fill.addLine(to: CGPoint(x: 0, y: mid))
-            fill.closeSubpath()
-            context.fill(fill, with: .color(.primary.opacity(0.08)))
-            context.stroke(crest, with: .color(.primary), lineWidth: 1.5)
+            let reflection = crest.applying(CGAffineTransform(a: 1, b: 0, c: 0, d: -0.60, tx: 0, ty: mid * 1.60))
+            for (edge, alpha) in [(crest, 0.70), (reflection, 0.26)] {
+                var fill = edge
+                fill.addLine(to: CGPoint(x: size.width, y: mid))
+                fill.addLine(to: CGPoint(x: 0, y: mid))
+                fill.closeSubpath()
+                context.fill(fill, with: .linearGradient(Gradient(colors: [.primary.opacity(alpha * 0.54), .primary.opacity(0.05)]),
+                    startPoint: CGPoint(x: 0, y: edge.boundingRect.minY), endPoint: CGPoint(x: 0, y: mid + 0.5)))
+                context.stroke(edge, with: .color(.primary.opacity(alpha)), lineWidth: 1.4)
+            }
         }
     }
 }
@@ -894,11 +926,18 @@ private func plotGrid(_ context: GraphicsContext, size: CGSize) {
 private struct Meter: View {
     let value: Double
     var label = "Signal level"
+    var party = false
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
                 Capsule().fill(.primary.opacity(0.12))
-                Capsule().fill(.primary).frame(width: proxy.size.width * value)
+                if party {
+                    Capsule().fill(LinearGradient(colors: [.pink, .orange, .yellow, .mint, .cyan, .purple],
+                        startPoint: .leading, endPoint: .trailing))
+                        .frame(width: proxy.size.width * value).shadow(color: .purple.opacity(0.6), radius: 3)
+                } else {
+                    Capsule().fill(.primary.opacity(0.75)).frame(width: proxy.size.width * value)
+                }
             }
         }
         .accessibilityLabel(label)
