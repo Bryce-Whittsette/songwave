@@ -142,6 +142,7 @@ struct BeatLevelIndicator: View {
     enum Layout { case compact, listening }
     @ObservedObject var display: SignalDisplay
     var layout: Layout = .compact
+    var ultra = false
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.songWaveAdditionalMotionReduction) private var additionalMotionReduction
     private var reduceMotion: Bool { AccessibleMotion.reduced(system: systemReduceMotion, additional: additionalMotionReduction) }
@@ -157,6 +158,7 @@ struct BeatLevelIndicator: View {
             HStack(spacing: 14) {
                 Capsule().fill(.primary.opacity(state.opacity))
                     .frame(width: 28, height: 6)
+                    .shadow(color: Color.primary.opacity(ultra ? 0.4 : 0), radius: ultra ? 7 : 0)
                     .animation(reduceMotion ? nil : .easeInOut(duration: 0.24), value: state.beatDetected)
                     .frame(width: 30, height: 30).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
@@ -175,6 +177,7 @@ struct BeatLevelIndicator: View {
                     }
                     ProgressView(value: state.level).tint(.primary).controlSize(.regular)
                         .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: state.level)
+                        .shadow(color: Color.primary.opacity(ultra ? 0.25 : 0), radius: ultra ? 5 : 0)
                 }
             }
           } else {
