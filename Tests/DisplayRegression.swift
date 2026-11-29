@@ -32,6 +32,8 @@ private func requireDisplay(_ condition: @autoclosure () -> Bool, _ message: Str
         var now = 0.0
         let beatSleeps = BeatSleeps()
         let display = SignalDisplay(clock: { now }, beatSleep: { await beatSleeps.sleep() })
+        var visibilityChanges: [Bool] = []
+        display.onVisibilityChange = { visibilityChanges.append($0) }
         var frames = 0, changes = 0
         let frameObserver = display.$frame.dropFirst().sink { _ in frames += 1 }
         let changeObserver = display.objectWillChange.sink { changes += 1 }
@@ -118,6 +120,8 @@ private func requireDisplay(_ condition: @autoclosure () -> Bool, _ message: Str
         requireDisplay(display.isVisible, "Closing the player must not pause a visible support indicator.")
         display.setVisible(false, owner: supportOwner)
         requireDisplay(!display.isVisible, "Closing the last visual consumer must stop publishing.")
+        requireDisplay(visibilityChanges.last == false && visibilityChanges.filter { $0 }.count == visibilityChanges.filter { !$0 }.count,
+                     "Display demand must follow the last visible owner.")
         let visual = SignalDisplay(clock: { 0 })
         visual.setVisible(true)
         func onset(_ strength: Double) -> SignalFrame {

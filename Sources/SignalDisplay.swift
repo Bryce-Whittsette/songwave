@@ -21,6 +21,7 @@ final class SignalDisplay: ObservableObject {
     @Published private(set) var isVisible = false
     @Published private(set) var settling = false
     @Published private(set) var frame = SignalFrame.empty
+    var onVisibilityChange: ((Bool) -> Void)?
 
     init(clock: @escaping () -> Double = { ProcessInfo.processInfo.systemUptime },
          beatSleep: @escaping () async -> Void = { try? await Task.sleep(for: .milliseconds(250)) }) {
@@ -42,6 +43,7 @@ final class SignalDisplay: ObservableObject {
         releaseTask = nil
         if settling { settling = false }
         isVisible = visible
+        onVisibilityChange?(visible)
         if visible {
             // Resume from the newest packet, not the waveform from before hiding.
             // A stopped source therefore cannot leave a stale animated trace.

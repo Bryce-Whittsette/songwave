@@ -2,6 +2,14 @@
 
 Every public release is listed here, newest first. Each version has a short explanation and expandable developer notes.
 
+## [1.1.0 — Lighter on your Mac](docs/releases/1.1.0.md)
+
+November 29, 2026 · Mac build 28
+
+New Regular and Performance processing modes, plus less wasted work in every mode: reused analysis buffers, cached display math and no visualizer drawing while the window is hidden. Regular keeps the original feel; Performance trades a little precision for lower energy use.
+
+[Download](https://github.com/Bryce-Whittsette/songwave/releases/tag/v1.1.0) · [Full notes and validation](docs/releases/1.1.0.md)
+
 ## [1.0.3 — Back to 1.0.1](docs/releases/1.0.3.md)
 
 November 29, 2026 · Mac build 27

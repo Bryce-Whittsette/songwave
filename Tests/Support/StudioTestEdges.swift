@@ -58,6 +58,8 @@ final class Playback {
     func set(tuning: Tuning) {}
     func setMacMode(_ mode: OutputMode) {}
     func setHaptics(_ enabled: Bool) {}
+    func setVisualVisible(_ visible: Bool) {}
+    func setPowerMode(_ mode: PowerMode) {}
     func party(until: Double) {}
     func confirmPlayer(_ bundle: String?) { Self.confirmedBundle = bundle }
     func stop() {}

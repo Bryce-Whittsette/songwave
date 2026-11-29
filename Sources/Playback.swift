@@ -101,8 +101,31 @@ final class Playback {
     private var keyboard = false
     private var partyKeyboard = false
     private var pattern: HapticPattern?
+    private var visualVisible = true
+    private var powerMode: PowerMode = .regular
+    func setPowerMode(_ mode: PowerMode) {
+        queue.async {
+            guard self.powerMode != mode else { return }
+            self.powerMode = mode
+            guard let session = self.session else { return }
+            session.powerMode = mode
+            session.resetAnalysisCadence()
+            session.reschedule()
+        }
+    }
+    func setVisualVisible(_ visible: Bool) {
+        queue.async {
+            self.visualVisible = visible
+            self.session?.visualVisible = visible
+        }
+    }
     func setPattern(_ pattern: HapticPattern?) {
-        queue.async { self.pattern = pattern; self.session?.patternPlayer = pattern.map(HapticPattern.Player.init) }
+        queue.async {
+            self.pattern = pattern
+            self.session?.patternPlayer = pattern.map(HapticPattern.Player.init)
+            self.session?.resetAnalysisCadence()
+            self.session?.reschedule()
+        }
     }
     func setEffects(followVolume: Bool, keyboard: Bool, partyKeyboard: Bool = false) {
         queue.async {
@@ -147,6 +170,8 @@ final class Playback {
                 let run = try Session(source: source, playerPath: playerPath, tuning: tuning, mode: mode,
                                       startAt: startAt, update: update)
                 run.hapticsEnabled = hapticsEnabled
+                run.visualVisible = self.visualVisible
+                run.powerMode = self.powerMode
                 run.patternPlayer = self.pattern.map(HapticPattern.Player.init)
                 run.followVolume = self.followVolume
                 run.lighting = self.keyboard
@@ -173,8 +198,8 @@ final class Playback {
         queue.async {
             guard let session = self.session, session.source == .macAudio else { return }
             session.mode = mode
-            let idle = session.macMusic?.idle == true
-            session.timer?.schedule(deadline: .now(), repeating: .milliseconds(idle ? 350 : session.renderMilliseconds), leeway: .milliseconds(idle ? 40 : 1))
+            session.resetAnalysisCadence()
+            session.reschedule()
             session.delayedFrames.removeAll(keepingCapacity: true)
             session.resetHapticState()
         }
@@ -198,16 +223,27 @@ private final class Session {
     var lighting = false
     var partyLighting = false
     var partyEnd = 0.0
+    var powerMode: PowerMode = .regular
     private var keyboard: KeyboardLight?
     private var lightUnavailable = false
     private var volume = 1.0
     private var nextVolume = 0.0
     private var nextTiming = 0.0
     private var reportedDelay = 0.0
-    var renderMilliseconds: Int { analysisMode == .assist ? 8 : 16 }
+    var renderMilliseconds: Int {
+        // Authored events keep their original timing even in Performance mode.
+        mode == .assist && patternPlayer != nil ? PowerMode.regular.renderMilliseconds(for: .assist) :
+            powerMode.renderMilliseconds(for: analysisMode)
+    }
     private var analysisMode: OutputMode { tuning.focus(for: mode).analysisMode }
     private var analyzedMode: OutputMode?
     private var analyzedFocus: HapticFocus?
+    private var cachedAnalysis = SignalFrame.empty
+    private var analyzeNext = true
+    func resetAnalysisCadence() {
+        cachedAnalysis = .empty
+        analyzeNext = true
+    }
     private var sleeping = false
     private var motorEnvelope = MotorEnvelope()
     private var userHapticsGain = UserHapticsGain()
@@ -222,6 +258,7 @@ private final class Session {
     private var lastCapturedSound: Double?
     var macMusic: MacMusicInput?
     var hapticsEnabled = true
+    var visualVisible = true
     var spectrum: Spectrum?
     var file: AVAudioFile?
     var buffer: AVAudioPCMBuffer?
@@ -310,6 +347,7 @@ private final class Session {
             throw GlassError("Voice isolation supports audio up to 192 kHz. Choose Light under Tools → Sound, or use a lower-rate source.")
         }
         nextTiming = 0
+        resetAnalysisCadence()
         nextVolume = 0
         assistTail = AssistTail()
         automaticHaptics = AutomaticHaptics()
@@ -394,6 +432,12 @@ private final class Session {
         timer.resume()
     }
 
+    func reschedule() {
+        let interval = sleeping ? 350 : renderMilliseconds
+        timer?.schedule(deadline: .now(), repeating: .milliseconds(interval),
+                        leeway: .milliseconds(sleeping ? 40 : 1))
+    }
+
     func stop() {
         timer?.cancel()
         timer = nil
@@ -435,7 +479,7 @@ private final class Session {
         do {
             if spectrum != nil && (wantsIsolation != isolationActive || analyzedMode != analysisMode || analyzedFocus != tuning.focus(for: mode)) {
                 try setupSpectrum(rate: sourceRate)
-                timer?.schedule(deadline: .now(), repeating: .milliseconds(renderMilliseconds), leeway: .milliseconds(1))
+                reschedule()
             }
             spectrum?.configure(tuning.eq)
             let count: Int
@@ -574,7 +618,23 @@ private final class Session {
                     advanced = !vocals.isEmpty
                 }
             }
-            let captured = advanced && !outputSuppressed ? (spectrum?.frame(tuning: tuning, mode: analysisMode) ?? .empty) : .empty
+            let captured: SignalFrame
+            if advanced && !outputSuppressed {
+                if powerMode == .performance && analysisMode == .trackpad && patternPlayer == nil && !analyzeNext {
+                    let held = cachedAnalysis
+                    captured = SignalFrame(tones: held.tones, level: held.level, bands: held.bands,
+                                           inputRMS: held.inputRMS, hasAudio: held.hasAudio,
+                                           beatStrength: 0, beatFrequency: held.beatFrequency, bassLevel: held.bassLevel)
+                    analyzeNext = true
+                } else {
+                    captured = spectrum?.frame(tuning: tuning, mode: analysisMode, includeBands: visualVisible) ?? .empty
+                    cachedAnalysis = captured
+                    analyzeNext = false
+                }
+            } else {
+                resetAnalysisCadence()
+                captured = .empty
+            }
             let signal = assistTail.resolve(captured, advanced: advanced,
                 enabled: (source.isLive || isolationActive) && !outputSuppressed, at: now)
             if signal.hasAudio { lastAudio = now }
@@ -651,8 +711,9 @@ private final class Session {
             let idle = macMusic?.idle == true && (isolator?.hasPendingAudio != true)
             if idle != sleeping {
                 sleeping = idle
-                timer?.schedule(deadline: .now() + .milliseconds(idle ? 350 : renderMilliseconds),
-                                repeating: .milliseconds(idle ? 350 : renderMilliseconds), leeway: .milliseconds(idle ? 40 : 1))
+                let interval = idle ? 350 : renderMilliseconds
+                timer?.schedule(deadline: .now() + .milliseconds(interval), repeating: .milliseconds(interval),
+                                leeway: .milliseconds(idle ? 40 : 1))
             }
             let waiting = source.isLive && (isolationActive ? now - lastSourceInput > 1.5 : (lastAudio.map { now - $0 > 1.5 } ?? true))
             if source.isLive, sourceAdvanced { position += Int64(interval * sourceRate) }
@@ -663,7 +724,9 @@ private final class Session {
             if outputSuppressed { visualBeat = 0 }
             else if signal.beatStrength > visualBeat { visualBeat = signal.beatStrength; visualBeatFrequency = signal.beatFrequency }
             updateCounter += 1
-            if updateCounter % (mode == .assist ? 4 : 2) == 0 || finished {
+            let publishEvery = powerMode == .regular ? (mode == .assist ? 4 : 2) :
+                max(1, Int((32.0 / Double(renderMilliseconds)).rounded()))
+            if updateCounter % publishEvery == 0 || finished {
                 let interrupted = macMusic?.captureInterrupted ??
                     (source.isLive && !playerCallActive && (lastCapturedSound.map { now - $0 >= 1.5 } ?? false))
                 let visual = SignalFrame(tones: signal.tones, level: signal.level, bands: signal.bands,
