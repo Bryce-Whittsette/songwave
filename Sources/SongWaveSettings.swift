@@ -87,6 +87,10 @@ struct SongWaveSettings: View {
                 .foregroundStyle(.secondary)
         }
         Section("Listening preferences") {
+            Picker("Processing", selection: $studio.powerMode) {
+                ForEach(PowerMode.allCases) { Text($0.rawValue).tag($0) }
+            }.pickerStyle(.segmented)
+            Text(studio.powerMode.description).foregroundStyle(.secondary)
             Picker("Usual genre", selection: Binding(get: { studio.genre }, set: studio.setGenre)) {
                 ForEach(ListeningGenre.allCases) { Text($0.rawValue).tag($0) }
             }

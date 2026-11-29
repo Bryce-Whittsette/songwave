@@ -9,6 +9,10 @@ cp -X "$project/Sources/Source.swift" "$project/Tests/SourceRegression.swift" "$
 xcrun swiftc -swift-version 5 -warnings-as-errors "$source"/*.swift -o "$source/check"
 "$source/check"
 
+# Compiles the native live harness but performs evidence-only checks. Real app
+# focus/audio/Ultra require an explicit, separate --run invocation.
+bash "$project/Tests/test-live-focus.sh"
+
 diagnostics="$scratch/diagnostics"
 mkdir -p "$diagnostics"
 cp -X "$project"/Sources/{ListeningDiagnostics,ListeningHealth}.swift "$project/Tests/DiagnosticsRegression.swift" "$diagnostics/"

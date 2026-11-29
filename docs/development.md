@@ -57,6 +57,8 @@ Direct diagnostic fixtures cover cached model identification, malformed query re
 
 `bash Tests/test-call-permission.sh --source-overlap` adds real-driver waveform validation, same-bundle PID replacement, concurrent/retiring sources and native focus-notification stress during Ultra. Final OS/private ABI calls are intercepted. See the [overlap/focus findings and live-test limits](audits/overlap-focus-1.0.md).
 
+`bash Tests/test-live-focus.sh` compiles a native focus harness and checks its evidence policy and the recorded live trace without activating apps. `--run` is a separate opt-in that drives real foreground changes and one normal Ultra request against an already-running installed app. [Prerequisites, evidence and limits](audits/native-focus-1.0.md) · [Known limitations](known-limitations.md).
+
 Optional actual-model tests:
 
 ```sh
