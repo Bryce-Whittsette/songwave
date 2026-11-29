@@ -23,17 +23,3 @@ jobs:
         run: bash Tests/Accessibility/run.sh
         env:
           SONGWAVE_AX_RESULTS: ${{ runner.temp }}/Accessibility.xcresult
-      - name: Export native screenshots
-        if: always()
-        run: |
-          if [[ -d "$SONGWAVE_AX_RESULTS" ]]; then
-            xcrun xcresulttool export attachments --path "$SONGWAVE_AX_RESULTS" --output-path "$RUNNER_TEMP/screenshots"
-          fi
-        env:
-          SONGWAVE_AX_RESULTS: ${{ runner.temp }}/Accessibility.xcresult
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always()
-        with:
-          name: native-screenshots
-          path: ${{ runner.temp }}/screenshots
-          retention-days: 14
