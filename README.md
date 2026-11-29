@@ -4,13 +4,13 @@ Feel the music playing on your Mac through its Force Touch trackpad.
 
 Open SongWave, play music in Spotify, Apple Music, or your browser, and rest a finger on the trackpad. No song link or file needed.
 
-**[Download for Mac — Apple silicon](https://github.com/Bryce-Whittsette/songwave/releases/download/v1.0.1/SongWave-1.0.1-AppleSilicon.dmg)** · [What's new](docs/releases/1.0.1.md) · [Version history](CHANGELOG.md)
+**[Download for Mac — Apple silicon](https://github.com/Bryce-Whittsette/songwave/releases/download/v1.0.3/SongWave-1.0.3-AppleSilicon.dmg)** · [What's new](docs/releases/1.0.3.md) · [Version history](CHANGELOG.md)
 
 macOS 14.2 or later · Force Touch trackpad required · Tested on an M4 MacBook Air
 
 ## Install
 
-1. Download and open **SongWave-1.0.1-AppleSilicon.dmg**.
+1. Download and open **SongWave-1.0.3-AppleSilicon.dmg**.
 2. Drag **SongWave** into the **Applications** folder shown in the window. Open SongWave from Applications.
 3. Finish the short setup and allow **System Audio Recording** when prompted. Then play music normally.
 
@@ -18,11 +18,11 @@ This app hasn't been notarized by Apple. If macOS blocks it, see [the SongWave i
 
 **Already installed?** Choose **SongWave → Check for Updates…** and approve the update. SongWave checks about once an hour; you choose when to download and install. Your listening preferences stay saved. Version 0.5.3 and earlier need one manual DMG installation to get the updater. [Update help](docs/updates.md).
 
-## Upcoming 1.0.2
+## New in 1.0.3
 
-A visual cleanup with opaque controls, fewer cards, consistent spacing and a simpler signal/Ultra display is being prepared. [Release candidate notes](docs/releases/1.0.2.md). The download above remains the current signed public release until 1.0.2 is published.
+- Returns to the 1.0.1 look and player. The 1.0.2 visual changes are removed; the app is otherwise the same as 1.0.1.
 
-## New in 1.0.1
+## In 1.0.1
 
 - Backend hardening pass: no new features, several real bugs fixed under stress testing.
 - Stop/retry stays responsive during a Core Audio startup stall; Haptics off stays off through sleep/wake.
