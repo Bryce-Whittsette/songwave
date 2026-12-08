@@ -8,7 +8,7 @@
 | --- | --- |
 | Audio files opened inside SongWave | Plays audio with on-device **Beat**, **Voice** or **Both** haptics. Includes intensity, audio on/off, artwork and progress. Light analysis can include other instruments; this is not AI stem isolation. |
 | Apple Music played inside SongWave | Searches and plays songs through MusicKit. Uses Apple's Music Haptics for songs with matched haptic tracks, when enabled and available. Apple controls that haptic mix and intensity. |
-| Spotify, YouTube or another iPhone app | Not captured. This build has no universal system-audio capture. |
+| Spotify, YouTube or another iPhone app | The iOS 27 development check can request an audio stream through Apple's system picker. App compatibility and physical haptics while SongWave is in the background still need device testing. |
 
 Custom file haptics require a supported physical iPhone and work while SongWave is on screen. Audible file playback can continue in the background; haptics-only playback pauses there. Native Music Haptics follow Apple's device, setting and track availability. No restore exploit, device modification or helper app is used.
 
@@ -34,6 +34,12 @@ xcodebuild -project Mobile/SongWaveiOS.xcodeproj -scheme SongWaveMobile \
 xcodebuild -project Mobile/SongWaveiOS.xcodeproj -scheme SongWaveMobile \
   -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
 ```
+
+## Check cross-app listening on iOS 27
+
+Use Xcode 27 and a signed Debug build on a physical iPhone running iOS 27 or later. Turn off Apple's Music Haptics during the check so you can distinguish SongWave's pulses. In SongWave, open **Settings → Cross-App Listening → Choose media app**. Use Apple's picker to approve capture and play audio in the selected app for at least 30 seconds. Try play and pause, and check whether you feel pulses only during playback while the media app is on screen. Return to SongWave and tap **Stop listening** to see whether it received audible buffers and whether Core Haptics accepted pulse requests while it was in the background. Repeat separately for each media app. An accepted request doesn’t prove that the iPhone physically pulsed.
+
+The check processes audio on the device and saves or sends no audio or video. Apple's system sharing control can also end the session. The check is available only in Debug builds. [Apple’s iOS ScreenCaptureKit guide](https://developer.apple.com/documentation/screencapturekit/capturing-screen-content-on-ios).
 
 ## Implementation
 

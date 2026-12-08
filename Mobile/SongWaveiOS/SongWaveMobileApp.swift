@@ -44,7 +44,7 @@ struct MobileContentView: View {
                                 Button("Search") { Task { await player.search(query) } }.disabled(player.searching)
                             }
                         }
-                        Text("Apple Music playback needs a subscription. Haptics use Apple’s matched song tracks when available. SongWave cannot capture audio from other iPhone apps.")
+                        Text("Apple Music playback needs a subscription. Haptics use Apple’s matched song tracks when available.")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     if player.busy || player.searching { ProgressView() }
@@ -88,10 +88,21 @@ struct MobileContentView: View {
             .sheet(isPresented: $settings) {
                 NavigationStack {
                     Form {
+                        #if DEBUG && compiler(>=6.4) && canImport(ScreenCaptureKit)
+                        if #available(iOS 27.0, *) {
+                            Section("Development") {
+                                NavigationLink("Cross-App Listening") {
+                                    CrossAppHapticCheck {
+                                        if player.isPlaying || player.starting { player.pause() }
+                                    }
+                                }
+                            }
+                        }
+                        #endif
                         Section("Supported sources") {
                             Text("Imported mono/stereo audio files: SongWave Voice/Beat/Both haptics on a supported physical iPhone.")
                             Text("Apple Music: playback inside SongWave with Apple’s Music Haptics for supported songs and devices. App setup is required before this development build can connect.")
-                            Text("Spotify and audio playing in other apps are not captured by this iPhone build.")
+                            Text("Cross-app capture is only available as an iOS 27 development check.")
                         }
                         Section("Accessibility") {
                             Text("A tactile way to explore music, including for Deaf and hard-of-hearing listeners. This preview still needs physical-device and accessibility-user testing.")

@@ -55,7 +55,7 @@ Accessibility is a design goal, and we haven't yet validated the experience with
 
 ## iPhone development
 
-A standalone iPhone prototype is now in this repository: local audio with Voice/Beat/Both feedback, plus Apple Music playback with Apple's available haptic tracks. **No iPhone download yet**; signing and physical-device testing are still required. It does not capture Spotify or audio from other iPhone apps. [Supported sources and beta preparation](docs/mobile.md).
+A standalone iPhone prototype in this repository plays local audio with Voice/Beat/Both feedback and uses Apple's available haptic tracks for Apple Music. The iOS 27 development build includes an opt-in cross-app listening check. Audio compatibility and physical haptics in Spotify, YouTube and other apps still need device testing. **No iPhone download yet.** [Supported sources and device testing](docs/mobile.md).
 
 ## Need help?
 
