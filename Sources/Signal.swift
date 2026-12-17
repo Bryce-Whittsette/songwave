@@ -596,9 +596,9 @@ enum UltraDynamics {
     }
     static func level(_ input: Double) -> Double {
         guard input.isFinite, input > 0 else { return 0 }
-        // Lift quiet detected accents without raising the existing Ultra ceiling.
+        // Lift quiet detected accents up to the existing actuator request ceiling.
         let value = min(1, input)
-        return min(0.83, value * 2.4 + sqrt(value) * 0.18)
+        return min(1, value * 2.4 + sqrt(value) * 0.18)
     }
     static func lightBeat(_ input: Double) -> Double {
         guard input.isFinite, input > 0 else { return 0 }
