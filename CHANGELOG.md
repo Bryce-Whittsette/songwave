@@ -2,6 +2,14 @@
 
 Every public release is listed here, newest first. Each version has a short explanation and expandable developer notes.
 
+## [1.1.1 — Stronger Ultra](docs/releases/1.1.1.md)
+
+December 16, 2026 · Mac build 29
+
+Insane Ultra can now request the app's full haptic output level for its strongest detected accents. Its temporary EQ, 45-second burst, one-minute cooldown and thermal stop remain in place. This is a software output change, not a measured hardware force or safety rating.
+
+[Download](https://github.com/Bryce-Whittsette/songwave/releases/tag/v1.1.1) · [Full notes](docs/releases/1.1.1.md)
+
 ## [1.1.0 — Lighter on your Mac](docs/releases/1.1.0.md)
 
 November 29, 2026 · Mac build 28

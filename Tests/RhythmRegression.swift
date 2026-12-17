@@ -215,8 +215,10 @@ struct RhythmRegression {
         var previous = 0.0
         for i in 0...1000 {
             let level = UltraDynamics.level(Double(i) / 1000)
-            precondition(level >= previous && level <= 0.83); previous = level
+            precondition(level >= previous && level <= 1); previous = level
         }
+        precondition(UltraDynamics.level(0.5) == 1 && UltraDynamics.level(1) == 1,
+                     "Ultra should reach the existing actuator request ceiling")
         for value in [Double.nan, .infinity, -.infinity, -1, 0] {
             precondition(UltraDynamics.level(value) == 0 && UltraDynamics.lightBeat(value) == 0)
         }
